@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Comparador de códecs de vídeo y audio</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#070b14;--panel:#0d1424;--panel2:#111b30;--line:#22304d;--txt:#eef3ff;--mut:#9fb0cc;
+  --cyan:#22c7e8;--violet:#9b6bff;--green:#3ddc97;--amber:#ffb454;--pink:#ff6b9d;
+  --radius:16px;
+}
+body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#1b2a55 0,transparent 60%),radial-gradient(700px 420px at -10% 20%,#0a2e3d 0,transparent 55%),var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input{min-height:44px;font:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 48px}
+h1{font-size:clamp(24px,5vw,38px);line-height:1.12;margin:6px 0 8px;letter-spacing:-.02em}
+h1 .grad{background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 18px;max-width:70ch;line-height:1.5}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.tab{border:1px solid var(--line);background:var(--panel);color:var(--mut);border-radius:12px;padding:10px 16px;cursor:pointer;font-weight:650}
+.tab[aria-selected="true"]{background:linear-gradient(90deg,#0e4a63,#173a6b);color:#fff;border-color:#2b6f8f}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.panel h2{margin:0 0 4px;font-size:20px}
+.hint{color:var(--mut);font-size:14px;line-height:1.5;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-size:13px;font-weight:650;color:var(--mut);margin-bottom:6px}
+select,input[type=number]{width:100%;background:#0a1120;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+select:focus,input:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.vs{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--violet);font-size:18px}
+.sliderRow{margin-top:16px;background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:14px}
+.sliderTop{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.sliderTop b{font-size:15px}
+.badge{background:#13263f;color:var(--cyan);border:1px solid #24506b;border-radius:8px;padding:4px 10px;font-variant-numeric:tabular-nums;font-weight:750}
+input[type=range]{width:100%;accent-color:var(--cyan);height:44px;margin:0}
+.scale{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;gap:8px}
+.pills{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:16px 0 8px;flex-wrap:wrap}
+.pill{border-radius:999px;padding:6px 12px;font-size:13px;font-weight:750;border:1px solid}
+.pill.a{color:var(--cyan);border-color:#24506b;background:#0b2436}
+.pill.b{color:#c9aaff;border-color:#4a3577;background:#211540}
+.dragHint{color:var(--mut);font-size:13px}
+/* visual split */
+.stage{position:relative;height:300px;border-radius:14px;overflow:hidden;border:1px solid var(--line);touch-action:none;user-select:none;background:#0a1120}
+@media(max-width:640px){.stage{height:240px}}
+.layer{position:absolute;inset:0;overflow:hidden}
+.layer .scene{position:absolute;inset:0;width:100%;height:100%}
+.scene{background:
+  radial-gradient(220px 220px at 72% 62%,rgba(255,190,90,.95),rgba(255,120,60,.55) 45%,transparent 70%),
+  linear-gradient(180deg,#16265c 0%,#3a2a6e 42%,#8a3b5e 68%,#1a1440 100%)}
+.scene::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-38%;height:70%;background:radial-gradient(60% 100% at 30% 0,#241a5e 60%,transparent 61%),radial-gradient(55% 100% at 78% 0,#170f45 60%,transparent 61%)}
+.chart{position:absolute;left:18px;top:18px;background:rgba(5,8,16,.72);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;max-width:62%}
+.chart b{display:block;font-size:clamp(16px,3.4vw,24px);letter-spacing:.04em}
+.chart span{color:#cfd9f2;font-size:13px}
+.swatches{display:flex;gap:5px;margin-top:10px}
+.swatches i{width:34px;height:22px;border-radius:3px;display:block}
+.lines{position:absolute;right:22px;top:26px;width:150px;height:110px;background:repeating-linear-gradient(105deg,rgba(255,255,255,.75) 0 2px,transparent 2px 14px);opacity:.55}
+#layerB{clip-path:inset(0 0 0 50%)}
+.divider{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.6);transform:translateX(-1px);pointer-events:none}
+.handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#fff;color:#14213d;display:grid;place-items:center;font-weight:900;box-shadow:0 4px 16px rgba(0,0,0,.5);pointer-events:none}
+.wave{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:3px;padding:30px;background:linear-gradient(180deg,#101d38,#0a1120)}
+.wave i{display:block;width:6px;border-radius:3px;background:linear-gradient(180deg,var(--cyan),var(--violet))}
+.stage.audio .scene,.stage.audio .chart,.stage.audio .lines{display:none}
+.stage.audio .wave{display:flex}
+.verdict{background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;line-height:1.55}
+.verdict b{color:var(--cyan)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+@media(max-width:640px){.stats{grid-template-columns:1fr}}
+.stat{background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat small{color:var(--mut);display:block;margin-bottom:4px}
+.stat strong{font-size:19px;font-variant-numeric:tabular-nums}
+/* bars + cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+@media(max-width:380px){.cards{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.selA{border-color:var(--cyan)} .card.selB{border-color:var(--violet)}
+.cardTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card h3{margin:0;font-size:19px}
+.year{color:var(--mut);font-size:13px;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#13263f;color:var(--cyan)}
+.tag.lossless{background:#123526;color:var(--green)} .tag.intra{background:#3a2a12;color:var(--amber)}
+.meta{color:var(--mut);font-size:14px;line-height:1.5;margin:0}
+.meta b{color:var(--txt)}
+.barRow{display:grid;grid-template-columns:118px 1fr 34px;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.bar{height:9px;background:#0a1120;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .35s}
+.barRow output{text-align:right;color:var(--txt);font-variant-numeric:tabular-nums;font-weight:650}
+.cardBtns{display:flex;gap:8px;margin-top:auto}
+.btn{flex:1;border:1px solid var(--line);background:#0a1120;color:var(--txt);border-radius:10px;padding:10px;cursor:pointer;font-weight:700}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:linear-gradient(90deg,#0e6d8f,#5b3fa8);border-color:transparent;color:#fff}
+/* recommender */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:#0a1120;color:var(--mut);border-radius:999px;padding:10px 15px;cursor:pointer;font-weight:650}
+.chip[aria-pressed="true"]{background:linear-gradient(90deg,#0e4a63,#3a2a6e);color:#fff;border-color:#2b6f8f}
+.reco{background:#0a1120;border:1px solid #24506b;border-radius:14px;padding:18px;line-height:1.6}
+.reco h3{margin:0 0 6px;font-size:24px}
+.reco .alt{color:var(--mut)}
+.reco ul{margin:10px 0 0;padding-left:20px;color:var(--mut)}
+.reco li b{color:var(--txt)}
+.note{color:var(--mut);font-size:13px;line-height:1.6;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Códecs">
+<meta name="apple-mobile-web-app-capable" content="yes"></head>
+<body>
+<main class="wrap">
+  <h1>Comparador de códecs<br><span class="grad">de vídeo y audio</span></h1>
+  <p class="sub">H.264, HEVC, AV1 y VP9 frente a ProRes y DNxHR; y en audio, AAC, MP3, Opus, FLAC, WAV y AC-3. Compara dos códecs cara a cara, mira la tabla completa o deja que el recomendador elija según el uso.</p>
+
+  <div class="tabs" role="tablist" aria-label="Tipo de códec">
+    <button class="tab" role="tab" id="tab-video" aria-selected="true">Códecs de vídeo</button>
+    <button class="tab" role="tab" id="tab-audio" aria-selected="false">Códecs de audio</button>
+    <button class="tab" role="tab" id="tab-reco" aria-selected="false">Recomendador</button>
+  </div>
+
+  <section id="view-compare">
+    <div class="panel">
+      <h2>Cara a cara</h2>
+      <p class="hint">Elige dos códecs y un bitrate de prueba. La imagen es una simulación orientativa de cómo se degrada cada uno a ese bitrate, no una medición de laboratorio.</p>
+      <div class="grid2">
+        <div><label class="f" for="selA">Códec A (izquierda)</label><select id="selA"></select></div>
+        <div><label class="f" for="selB">Códec B (derecha)</label><select id="selB"></select></div>
+      </div>
+
+      <div class="sliderRow">
+        <div class="sliderTop"><b id="sliderLabel">Bitrate objetivo de prueba</b><span class="badge" id="bitrateOut">8,0 Mbps</span></div>
+        <input type="range" id="bitrate" min="0.5" max="40" step="0.5" value="8" aria-label="Bitrate objetivo de prueba">
+        <div class="scale"><span id="scaleMin">0,5 Mbps (muy bajo)</span><span id="scaleMid">8 Mbps (streaming)</span><span id="scaleMax">40 Mbps (máster)</span></div>
+      </div>
+
+      <div class="pills">
+        <span class="pill a" id="pillA"></span>
+        <span class="dragHint">Arrastra la línea central ↔</span>
+        <span class="pill b" id="pillB"></span>
+      </div>
+
+      <div class="stage" id="stage" aria-label="Comparación visual simulada. Arrastra para mover la línea divisoria.">
+        <div class="layer" id="layerA"><div class="scene"></div><div class="chart"><b>TEST 4K · 10-BIT</b><span>Banding · Detalle fino · Croma</span><div class="swatches"><i style="background:#c0392b"></i><i style="background:#d68910"></i><i style="background:#229954"></i><i style="background:#148f8f"></i><i style="background:#2456a6"></i><i style="background:#7d3c98"></i><i style="background:#95a5a6"></i></div></div><div class="lines"></div><div class="wave" id="waveA"></div></div>
+        <div class="layer" id="layerB"><div class="scene"></div><div class="chart"><b>TEST 4K · 10-BIT</b><span>Banding · Detalle fino · Croma</span><div class="swatches"><i style="background:#c0392b"></i><i style="background:#d68910"></i><i style="background:#229954"></i><i style="background:#148f8f"></i><i style="background:#2456a6"></i><i style="background:#7d3c98"></i><i style="background:#95a5a6"></i></div></div><div class="lines"></div><div class="wave" id="waveB"></div></div>
+        <div class="divider" id="divider"></div><div class="handle" id="handle">↔</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><small id="statSizeLabel">Tamaño aprox. a ese bitrate (60 min)</small><strong id="statSize">—</strong></div>
+        <div class="stat"><small id="statEquivLabel">Bitrate equivalente del códec B</small><strong id="statEquiv">—</strong></div>
+        <div class="stat"><small>Duración para el cálculo (minutos)</small><input type="number" id="minutes" min="1" max="10000" value="60" inputmode="numeric" aria-label="Duración en minutos"></div>
+      </div>
+
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <h2 id="tableTitle">Todos los códecs de vídeo</h2>
+      <p class="hint">Barras orientativas de 0 a 100 para comparar entre sí, no cifras absolutas. Toca «Poner en A» o «Poner en B» para llevarlo al cara a cara.</p>
+      <div class="cards" id="cards"></div>
+    </div>
+  </section>
+
+  <section id="view-reco" hidden>
+    <div class="panel">
+      <h2>¿Para qué lo necesitas?</h2>
+      <p class="hint">Elige el uso y qué priorizas. Te doy la opción principal, la alternativa sensata y los ajustes de partida.</p>
+      <div class="chips" id="useChips" role="group" aria-label="Uso"></div>
+      <h2 style="font-size:17px">¿Qué priorizas?</h2>
+      <div class="chips" id="prioChips" role="group" aria-label="Prioridad" style="margin-top:10px"></div>
+      <div class="reco" id="recoOut" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <p class="note">Los índices y equivalencias son orientativos: la calidad real depende del codificador, del contenido (deporte y grano castigan mucho más que un plató fijo) y de los ajustes. ProRes y DNxHR no compiten en compresión: son códecs de edición, pensados para archivos grandes que se mueven con soltura en la línea de tiempo. FLAC y WAV conservan el audio íntegro; su «bitrate» es el que salga, no uno que se elija.</p>
+</main>
+
+<script>
+var VIDEO=[
+ {id:'h264',name:'H.264 (AVC)',year:2003,tag:'Con pérdida',cls:'',mult:1,containers:'MP4 · MKV · MOV · TS',use:'Streaming universal, TDT, web y cualquier aparato',note:'El códec que lo reproduce todo: teles, móviles, navegadores y receptores. A cambio, necesita más bitrate que los modernos para la misma calidad.',m:{ef:55,cal:70,comp:98,ed:45}},
+ {id:'hevc',name:'HEVC (H.265)',year:2013,tag:'Con pérdida',cls:'',mult:1.5,containers:'MP4 · MKV · TS',use:'4K y HDR, DVB-T2, grabación en iPhone',note:'En torno a la mitad de bitrate que H.264 a igual calidad en 4K. Muy extendido en teles y móviles, aunque en navegadores de escritorio el soporte es irregular y tiene licencias.',m:{ef:75,cal:82,comp:78,ed:40}},
+ {id:'av1',name:'AV1',year:2018,tag:'Con pérdida · sin royalties',cls:'',mult:1.9,containers:'MP4 · MKV · WebM',use:'Streaming 4K (YouTube, Netflix), archivo eficiente',note:'El más eficiente de los de distribución y libre de royalties. Codificar por software es lento; la aceleración por hardware ya llega a móviles y teles recientes.',m:{ef:88,cal:90,comp:62,ed:25}},
+ {id:'vp9',name:'VP9',year:2013,tag:'Con pérdida · abierto',cls:'',mult:1.6,containers:'WebM · MKV',use:'YouTube y web en Chrome/Android',note:'El códec de Google anterior a AV1: eficiente y abierto, fuerte en Android y Chrome, flojo en el ecosistema Apple.',m:{ef:78,cal:84,comp:68,ed:30}},
+ {id:'prores',name:'Apple ProRes',year:2007,tag:'Intra · edición',cls:'intra',mult:0.12,containers:'MOV · MXF',use:'Edición y máster intermedio',note:'Cada fotograma va casi entero: archivos enormes, pero se edita como mantequilla y aguanta varias generaciones. No es para distribuir ni para streaming.',m:{ef:20,cal:96,comp:55,ed:98}},
+ {id:'dnxhr',name:'Avid DNxHR',year:2014,tag:'Intra · edición',cls:'intra',mult:0.13,containers:'MOV · MXF',use:'Edición (Avid, Premiere, DaVinci)',note:'El equivalente a ProRes en el mundo Avid/Windows: intra, robusto y pensado para la línea de tiempo, no para el archivo final.',m:{ef:22,cal:95,comp:50,ed:97}}
+];
+var AUDIO=[
+ {id:'aac',name:'AAC',year:1997,tag:'Con pérdida',cls:'',mult:1.35,containers:'M4A · MP4 · TS · ADTS',use:'Streaming, TDT, radio online, podcasts',note:'El estándar de la tele y el streaming: a 128–192 kbps suena muy bien en estéreo y lo reproduce prácticamente todo.',m:{ef:72,cal:78,comp:95,ed:90}},
+ {id:'mp3',name:'MP3',year:1993,tag:'Con pérdida',cls:'',mult:1,containers:'MP3',use:'Compatibilidad absoluta, archivos heredados',note:'El veterano: suena peor que AAC u Opus al mismo bitrate, pero no existe aparato que no lo reproduzca. A 256–320 kbps sigue siendo digno.',m:{ef:55,cal:65,comp:99,ed:98}},
+ {id:'opus',name:'Opus',year:2012,tag:'Con pérdida · baja latencia',cls:'',mult:1.8,containers:'OGG · WebM · CAF',use:'Voz y radio por IP, WebRTC, streaming eficiente',note:'El rey de la voz en directo: gran calidad desde 32–64 kbps en voz y 96–128 en música, con latencia muy baja. Es el códec de las llamadas y enlaces IP modernos.',m:{ef:90,cal:88,comp:70,ed:85}},
+ {id:'flac',name:'FLAC',year:2001,tag:'Sin pérdida',cls:'lossless',mult:0,lossless:true,containers:'FLAC · OGG',use:'Archivo musical y máster',note:'Comprime sin perder ni un bit: suele ocupar en torno a la mitad o algo más que el WAV. Ideal para guardar el máster y convertir después a lo que haga falta.',m:{ef:45,cal:100,comp:75,ed:70}},
+ {id:'wav',name:'WAV / PCM',year:1991,tag:'Sin compresión',cls:'lossless',mult:0,lossless:true,containers:'WAV · AIFF',use:'Grabación, edición y entrega de crónicas',note:'Audio en crudo: 1.411 kbps en CD estéreo (44,1 kHz/16 bit) y más a 48 kHz/24 bit. Lo que se graba y se edita antes de convertir a otra cosa.',m:{ef:5,cal:100,comp:98,ed:100}},
+ {id:'ac3',name:'AC-3 (Dolby Digital)',year:1991,tag:'Con pérdida · 5.1',cls:'',mult:1.1,containers:'TS · MKV · MP4',use:'TV y cine en casa 5.1, TDT y DVD',note:'El clásico del sonido envolvente en televisión: hasta 5.1 canales en unos 384–640 kbps. En estéreo puro, AAC u Opus rinden más.',m:{ef:60,cal:72,comp:85,ed:80}}
+];
+var METRICS={
+ video:[['ef','Eficiencia'],['cal','Calidad'],['comp','Compatibilidad'],['ed','Facilidad de edición']],
+ audio:[['ef','Eficiencia'],['cal','Calidad'],['comp','Compatibilidad'],['ed','Ligereza']]
+};
+var state={type:'video',a:'h264',b:'av1',split:50};
+var $=function(id){return document.getElementById(id)};
+function list(){return state.type==='video'?VIDEO:AUDIO}
+function byId(id){var l=list();for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return l[0]}
+function fmt(n,d){return n.toFixed(d).replace('.',',')}
+
+function score(codec,br){
+  if(codec.lossless)return 100;
+  if(state.type==='video')return Math.round(30+68*(1-Math.exp(-(br*codec.mult)/6)));
+  return Math.round(30+68*(1-Math.exp(-(br*codec.mult)/90)));
+}
+function blurFor(s){return Math.max(0,(100-s)/14).toFixed(2)}
+
+function fillSelects(){
+  var l=list(),html='';
+  l.forEach(function(c){html+='<option value="'+c.id+'">'+c.name+'</option>'});
+  $('selA').innerHTML=html;$('selB').innerHTML=html;
+  $('selA').value=state.a;$('selB').value=state.b;
+}
+function renderCards(){
+  $('tableTitle').textContent=state.type==='video'?'Todos los códecs de vídeo':'Todos los códecs de audio';
+  var metrics=METRICS[state.type];
+  $('cards').innerHTML=list().map(function(c){
+    var bars=metrics.map(function(mt){
+      var v=c.m[mt[0]];
+      return '<div class="barRow"><span>'+mt[1]+'</span><span class="bar"><i style="width:'+v+'%"></i></span><output>'+v+'</output></div>';
+    }).join('');
+    return '<article class="card'+(c.id===state.a?' selA':'')+(c.id===state.b?' selB':'')+'">'
+      +'<div class="cardTop"><h3>'+c.name+'</h3><span class="year">'+c.year+'</span></div>'
+      +'<div><span class="tag '+c.cls+'">'+c.tag+'</span></div>'
+      +'<p class="meta"><b>Contenedores:</b> '+c.containers+'<br><b>Uso recomendado:</b> '+c.use+'</p>'
+      +bars
+      +'<p class="meta">'+c.note+'</p>'
+      +'<div class="cardBtns"><button class="btn" data-set="a" data-id="'+c.id+'">Poner en A</button><button class="btn" data-set="b" data-id="'+c.id+'">Poner en B</button></div>'
+      +'</article>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-set]'),function(btn){
+    btn.addEventListener('click',function(){
+      state[btn.getAttribute('data-set')]=btn.getAttribute('data-id');
+      fillSelects();update();
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+}
+function buildWave(el,seed){
+  var html='';
+  for(var i=0;i<56;i++){
+    var h=18+Math.abs(Math.sin(i*0.55+seed))*62+Math.abs(Math.sin(i*1.7+seed*2))*18;
+    html+='<i style="height:'+Math.min(96,h)+'%"></i>';
+  }
+  el.innerHTML=html;
+}
+function update(){
+  var A=byId(state.a),B=byId(state.b),br=parseFloat($('bitrate').value);
+  var sA=score(A,br),sB=score(B,br);
+  var unit=state.type==='video'?'Mbps':'kbps';
+  $('bitrateOut').textContent=(state.type==='video'?fmt(br,1):Math.round(br))+' '+unit;
+  $('pillA').textContent=A.name+' · índice '+sA;
+  $('pillB').textContent=B.name+' · índice '+sB;
+  $('stage').className='stage'+(state.type==='audio'?' audio':'');
+  $('layerA').style.filter='blur('+blurFor(sA)+'px) saturate('+(0.55+sA/220)+')';
+  $('layerB').style.filter='blur('+blurFor(sB)+'px) saturate('+(0.55+sB/220)+')';
+  applySplit();
+  var mins=Math.max(1,parseFloat($('minutes').value)||60);
+  var mbps=state.type==='video'?br:br/1000;
+  var mb=mbps*60*mins/8;
+  $('statSizeLabel').textContent='Tamaño aprox. a ese bitrate ('+mins+' min)';
+  $('statSize').textContent=mb>=1000?fmt(mb/1000,2)+' GB':fmt(mb,0)+' MB';
+  $('statEquivLabel').textContent='Para una calidad parecida, '+B.name+' necesitaría aprox.';
+  if(A.lossless||B.lossless){
+    $('statEquiv').textContent='Sin pérdida: no comparable';
+  }else{
+    var eq=br*A.mult/B.mult;
+    $('statEquiv').textContent=(state.type==='video'?fmt(eq,1):Math.round(eq))+' '+unit;
+  }
+  var metrics=METRICS[state.type],wins=[];
+  metrics.forEach(function(mt){
+    if(A.m[mt[0]]===B.m[mt[0]])return;
+    var w=A.m[mt[0]]>B.m[mt[0]]?A:B;
+    wins.push('<b>'+mt[1].toLowerCase()+'</b>: '+w.name);
+  });
+  var verdict;
+  if(A.id===B.id)verdict='Has elegido el mismo códec en los dos lados: cambia uno para ver la diferencia.';
+  else{
+    var better=sA===sB?'A este bitrate quedan muy parejos en calidad estimada.':('A este bitrate, <b>'+(sA>sB?A.name:B.name)+'</b> se vería'+(state.type==='audio'?' / se oiría':'')+' mejor (índice '+Math.max(sA,sB)+' frente a '+Math.min(sA,sB)+').');
+    verdict=better+' Por apartados — '+wins.join(' · ')+'.<br><span style="color:var(--mut)">'+A.name+': '+A.use+'. '+B.name+': '+B.use+'.</span>';
+  }
+  $('verdict').innerHTML=verdict;
+  renderCards();
+}
+function applySplit(){
+  $('layerB').style.clipPath='inset(0 0 0 '+state.split+'%)';
+  $('divider').style.left=state.split+'%';
+  $('handle').style.left=state.split+'%';
+}
+function setType(t){
+  state.type=t;
+  if(t==='video'){state.a='h264';state.b='av1';
+    var r=$('bitrate');r.min=0.5;r.max=40;r.step=0.5;r.value=8;
+    $('scaleMin').textContent='0,5 Mbps (muy bajo)';$('scaleMid').textContent='8 Mbps (streaming)';$('scaleMax').textContent='40 Mbps (máster)';
+    $('minutes').value=60;
+  }else{state.a='mp3';state.b='opus';
+    var r2=$('bitrate');r2.min=32;r2.max=320;r2.step=8;r2.value=128;
+    $('scaleMin').textContent='32 kbps (voz)';$('scaleMid').textContent='128 kbps (streaming)';$('scaleMax').textContent='320 kbps (máximo MP3)';
+    $('minutes').value=4;
+  }
+  fillSelects();update();
+}
+function show(view){
+  $('view-compare').hidden=view==='reco';
+  $('view-reco').hidden=view!=='reco';
+  $('tab-video').setAttribute('aria-selected',view==='video');
+  $('tab-audio').setAttribute('aria-selected',view==='audio');
+  $('tab-reco').setAttribute('aria-selected',view==='reco');
+  if(view==='video'||view==='audio')setType(view);
+}
+$('tab-video').addEventListener('click',function(){show('video')});
+$('tab-audio').addEventListener('click',function(){show('audio')});
+$('tab-reco').addEventListener('click',function(){show('reco')});
+$('selA').addEventListener('change',function(){state.a=this.value;update()});
+$('selB').addEventListener('change',function(){state.b=this.value;update()});
+$('bitrate').addEventListener('input',update);
+$('minutes').addEventListener('input',update);
+
+/* draggable split */
+(function(){
+  var stage=$('stage'),drag=false;
+  function move(e){
+    var r=stage.getBoundingClientRect();
+    var x=(e.touches?e.touches[0].clientX:e.clientX);
+    state.split=Math.min(96,Math.max(4,(x-r.left)/r.width*100));
+    applySplit();
+  }
+  stage.addEventListener('pointerdown',function(e){drag=true;stage.setPointerCapture(e.pointerId);move(e)});
+  stage.addEventListener('pointermove',function(e){if(drag)move(e)});
+  stage.addEventListener('pointerup',function(){drag=false});
+  stage.addEventListener('pointercancel',function(){drag=false});
+})();
+
+/* recommender */
+var USES=[
+ {id:'streaming',label:'Streaming de vídeo'},
+ {id:'archivo',label:'Archivo / guardar vídeos'},
+ {id:'edicion',label:'Edición de vídeo'},
+ {id:'radio',label:'Radio y voz en directo'},
+ {id:'musica',label:'Música y podcasts'},
+ {id:'cine',label:'TV y cine 5.1'}
+];
+var PRIOS=[
+ {id:'calidad',label:'Calidad ante todo'},
+ {id:'tamano',label:'Que ocupe poco'},
+ {id:'compat',label:'Que se reproduzca en todo'}
+];
+var RECO={
+ streaming:{
+  calidad:{main:'HEVC (H.265) o AV1',alt:'H.264 si algún aparato se queda fuera',why:'Para 4K con HDR, HEVC es el equilibrio entre calidad y soporte en teles y móviles; AV1 aprieta más el bitrate donde el reproductor lo admite.',tips:['4K HDR: en torno a 15–25 Mbps en HEVC según el contenido','1080p: unos 6–10 Mbps en HEVC, 8–12 en H.264','Audio AAC 160–256 kbps, o AC-3 si va en 5.1']},
+  tamano:{main:'AV1',alt:'VP9 en web/Android, HEVC en teles',why:'AV1 da la mejor calidad por mega: es el que usan YouTube y Netflix para ahorrar ancho de banda.',tips:['1080p puede bajar a unos 3–6 Mbps con buena calidad','Codifica con calma: por software es lento; usa aceleración por hardware si la tienes','Comprueba que el aparato de destino decodifica AV1']},
+  compat:{main:'H.264 (AVC) + AAC en MP4',alt:'HEVC solo si controlas los aparatos',why:'Es la combinación que reproduce cualquier tele, móvil, navegador o receptor sin preguntar.',tips:['1080p: 8–12 Mbps; 720p: 4–6 Mbps','Perfil High, nivel 4.1 para 1080p','Audio AAC 128–192 kbps']}
+ },
+ archivo:{
+  calidad:{main:'AV1 para vídeo · FLAC para audio',alt:'HEVC si necesitas reproducirlo en la tele sin convertir',why:'Para guardar a largo plazo interesa la máxima calidad ocupando lo justo, y formatos abiertos sin royalties.',tips:['Guarda también el original si es material único','FLAC conserva el audio íntegro y permite convertir después','Anota códec y bitrate en el nombre o en una nota']},
+  tamano:{main:'AV1 con bitrate contenido',alt:'HEVC si la compatibilidad manda',why:'AV1 es el que más reduce el tamaño sin que se note, sobre todo en resoluciones altas.',tips:['Prueba primero con un fragmento difícil: deporte, agua, grano','Evita recodificar lo ya comprimido: cada pasada pierde','Audio Opus o AAC a 128 kbps basta para la mayoría']},
+  compat:{main:'H.264 + AAC en MP4 (o MKV)',alt:'HEVC en MKV para 4K',why:'Dentro de diez años seguirás pudiendo abrirlo en cualquier sitio.',tips:['MP4 para máxima compatibilidad; MKV si necesitas varias pistas','Subtítulos en pista aparte mejor que quemados','Copia de seguridad en otro disco, sea cual sea el códec']}
+ },
+ edicion:{
+  calidad:{main:'ProRes 422 HQ (o DNxHR HQX)',alt:'ProRes 4444 si hay croma o gráficos con alfa',why:'Códecs intra pensados para cortar fotograma a fotograma sin que el ordenador se ahogue ni la imagen se degrade entre generaciones.',tips:['Trabaja en ProRes/DNxHR y exporta al final a H.264/HEVC/AV1','Audio WAV 48 kHz/24 bit en la línea de tiempo','Reserva disco: los archivos son grandes a propósito']},
+  tamano:{main:'ProRes Proxy para editar, máster al final',alt:'DNxHR LB como proxy',why:'El flujo proxy: editas con copias ligeras y reconectas con el material bueno para exportar.',tips:['Genera proxies al importar, no a mitad de proyecto','Mantén la misma estructura de carpetas','Exporta el máster desde el material original, no desde el proxy']},
+  compat:{main:'DNxHR en MOV/MXF',alt:'ProRes si todo el flujo es Apple',why:'DNxHR se mueve bien entre Avid, Premiere y DaVinci en Windows y Mac.',tips:['Mismo códec y resolución en todo el proyecto','Evita mezclar H.264 de cámara sin transcodificar si el equipo va justo','Entrega final aparte, en el códec de destino']}
+ },
+ radio:{
+  calidad:{main:'Opus a 96–128 kbps (estéreo)',alt:'AAC a 192 kbps si el receptor no acepta Opus',why:'Opus nació para voz y enlaces IP: calidad alta, latencia muy baja y aguanta bien las redes justas.',tips:['Voz sola: 32–64 kbps en Opus suena sorprendentemente bien','Música en estéreo: 96–128 kbps','Para grabar la crónica, WAV 48 kHz y convierte al enviar']},
+  tamano:{main:'Opus a 48–64 kbps',alt:'AAC-HE a 64 kbps en receptores antiguos',why:'Es el que más calidad saca de cada kilobit, clave con datos móviles o enlaces justos.',tips:['Prioriza estabilidad del enlace sobre subir el bitrate','Estéreo solo si aporta: en voz, mono ahorra la mitad','Prueba el enlace real antes del directo']},
+  compat:{main:'AAC a 128–192 kbps',alt:'MP3 a 192 kbps como último recurso universal',why:'AAC es el que entienden TDT, teles, móviles y la mayoría de reproductores de radio online.',tips:['128 kbps estéreo es el suelo razonable para música','192 kbps si hay mucha música y el ancho de banda lo permite','Evita MP3 por debajo de 128 kbps: se nota en los agudos']}
+ },
+ musica:{
+  calidad:{main:'FLAC (archivo) · Opus/AAC (escucha)',alt:'WAV si es el máster de trabajo',why:'FLAC guarda el audio íntegro ocupando menos que WAV; de ahí sacas la copia de escucha que necesites.',tips:['Convierte desde FLAC, nunca de MP3 a otro formato con pérdida','Opus 128–160 kbps o AAC 256 kbps para escuchar fuera','Etiquetas y carátula en el propio archivo']},
+  tamano:{main:'Opus a 96–128 kbps',alt:'AAC a 160–192 kbps',why:'A igual tamaño, Opus suena mejor que MP3 y algo mejor que AAC en bitrates bajos.',tips:['Podcasts de voz: Opus 48–64 kbps o AAC 96 kbps','No recodifiques archivos ya comprimidos','Guarda el máster en FLAC si el material es tuyo']},
+  compat:{main:'MP3 a 256–320 kbps o AAC en M4A',alt:'AAC si todo es Apple/Android moderno',why:'MP3 sigue siendo el formato que acepta hasta el coche más viejo.',tips:['320 kbps si el tamaño no importa; 256 es casi indistinguible','Para podcasts, AAC 128 kbps es el estándar de facto','Nombres de archivo claros, sin caracteres raros']}
+ },
+ cine:{
+  calidad:{main:'HEVC 4K HDR + AC-3/E-AC-3 5.1',alt:'AV1 si tu tele o reproductor lo decodifica',why:'Es la combinación de la tele moderna: imagen eficiente con HDR y sonido envolvente que el receptor entiende.',tips:['Audio 5.1 en AC-3 a 384–640 kbps','Comprueba que la tele pasa el 5.1 al receptor (ARC/eARC)','HDR solo si la pantalla lo aprovecha de verdad']},
+  tamano:{main:'AV1 + Opus multicanal',alt:'HEVC + AC-3 si el equipo no acepta Opus',why:'La pareja más eficiente en imagen y sonido, donde el reproductor la admite.',tips:['Revisa el soporte real de tu tele antes de convertir la colección','Guarda una pista AC-3 de reserva si dudas','Subtítulos en pista, no quemados']},
+  compat:{main:'H.264 + AC-3 en MKV/MP4',alt:'HEVC si todo tu equipo es 4K reciente',why:'H.264 con AC-3 lo reproduce prácticamente cualquier tele, receptor o reproductor multimedia.',tips:['1080p a 10–15 Mbps para cine con grano','AC-3 640 kbps en 5.1 es el techo habitual','MKV si necesitas varias pistas de audio y subtítulos']}
+ }
+};
+var recoState={use:'streaming',prio:'calidad'};
+function renderChips(el,items,key){
+  el.innerHTML=items.map(function(it){
+    return '<button class="chip" data-id="'+it.id+'" aria-pressed="'+(recoState[key]===it.id)+'">'+it.label+'</button>';
+  }).join('');
+  Array.prototype.forEach.call(el.querySelectorAll('.chip'),function(ch){
+    ch.addEventListener('click',function(){recoState[key]=ch.getAttribute('data-id');renderReco()});
+  });
+}
+function renderReco(){
+  renderChips($('useChips'),USES,'use');
+  renderChips($('prioChips'),PRIOS,'prio');
+  var r=RECO[recoState.use][recoState.prio];
+  $('recoOut').innerHTML='<h3>'+r.main+'</h3><p class="alt">Alternativa sensata: '+r.alt+'</p><p>'+r.why+'</p><ul>'
+    +r.tips.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ul>';
+}
+
+buildWave($('waveA'),1);buildWave($('waveB'),4);
+fillSelects();update();renderReco();
+</script>
+</body>
+</html>
